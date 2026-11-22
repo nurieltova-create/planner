@@ -668,7 +668,7 @@ if (typeof module !== 'undefined') module.exports = DEFAULTS;
 <script>(function () {
 'use strict';
 const FAMILY = false; /*FAMILY*/
-const APP_VERSION = '2026.11.22-1';
+const APP_VERSION = '2026.11.22-2';
 const E = FFI, REF = E.REF, KEY = FAMILY ? 'ffi.family.v1' : 'ffi.cfg.v1', EXAMPLE = DEFAULTS, BLANKCFG = BLANK;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1101,11 +1101,12 @@ function reminderCard() {
 /* ---------- expected documents schedule ---------- */
 const MHE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 const p2 = n => String(n).padStart(2, '0'), fmtD = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
-const FREQ_HE = { monthly: 'חודשי', quarterly: 'רבעוני', annual: 'שנתי' };
+const FREQ_HE = { monthly: 'חודשי', bimonthly: 'דו-חודשי', quarterly: 'רבעוני', annual: 'שנתי' };
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.xlsx,.xls,.csv,.docx,.txt';
 function periodInfo(e, now) {
   const y = now.getFullYear(), m = now.getMonth();
   if (e.freq === 'monthly') { const s = new Date(y, m - 1, 1); return { key: s.getFullYear() + '-' + p2(s.getMonth() + 1), label: (e.type === 'card' ? 'חודש חיוב ' : 'חודש ') + MHE[s.getMonth()] + ' ' + s.getFullYear(), start: s, end: new Date(y, m, 0), due: new Date(y, m, e.dueDay || 5) }; }
+  if (e.freq === 'bimonthly') { let by = y, b = Math.floor(m / 2) - 1; if (b < 0) { b = 5; by = y - 1; } const s = new Date(by, b * 2, 1), end = new Date(by, b * 2 + 2, 0); return { key: by + '-B' + (b + 1), label: 'חודשים ' + MHE[b * 2] + '–' + MHE[b * 2 + 1] + ' ' + by, start: s, end, due: new Date(end.getTime() + (e.dueDay || 15) * 864e5) }; }
   if (e.freq === 'quarterly') { let qy = y, q = Math.floor(m / 3) - 1; if (q < 0) { q = 3; qy = y - 1; } const s = new Date(qy, q * 3, 1), end = new Date(qy, q * 3 + 3, 0); return { key: qy + '-Q' + (q + 1), label: 'רבעון ' + (q + 1) + ' ' + qy, start: s, end, due: new Date(end.getTime() + (e.dueDay || 15) * 864e5) }; }
   const s = new Date(y - 1, 0, 1), end = new Date(y - 1, 11, 31); return { key: '' + (y - 1), label: 'סיכום שנת ' + (y - 1), start: s, end, due: new Date(end.getTime() + (e.dueDay || 31) * 864e5) };
 }
@@ -1134,7 +1135,7 @@ const noBtn = (e, p) => e.type === 'card' ? ` <button class="btn sm sec" data-ac
 const upBtn = (e, p, lbl) => `<label class="btn sm" style="cursor:pointer">${lbl || 'העלאה'}<input type="file" hidden multiple accept="${ACCEPT}" data-expect="${e.id}"></label>`;
 function dueCard() {
   const items = expItems().filter(x => !x.done && x.due); if (!items.length) return '';
-  const grp = ['monthly', 'quarterly', 'annual'].map(f => [f, items.filter(x => x.e.freq === f)]).filter(g => g[1].length);
+  const grp = ['monthly', 'bimonthly', 'quarterly', 'annual'].map(f => [f, items.filter(x => x.e.freq === f)]).filter(g => g[1].length);
   return `<div class="card"><h2>מסמכים להעלאה · ${items.length}</h2><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span></span><button class="btn sm sec" data-act="tab" data-id="start">לוח המסמכים המלא</button></div>
   ${grp.map(([f, xs]) => `<h3 style="margin:10px 0 4px">${FREQ_HE[f]}</h3>${xs.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span>${esc(x.e.title)} <span class="note">· ${esc(x.p.label)}</span></span><span>${upBtn(x.e, x.p)}${noBtn(x.e, x.p)}</span></div>`).join('')}`).join('')}</div>`;
 }
@@ -1142,9 +1143,9 @@ function scheduleCard() {
   const items = expItems(), ex = cfg.expected || [];
   const st = x => x.done ? ((cfg.slots || {})[x.e.id + '|' + x.p.key] === 'none' ? '<span class="badge b-info">ללא תנועה</span> <button class="btn sm sec" data-act="undoSlot" data-id="' + x.e.id + '" data-k="' + x.p.key + '">בטל</button>' : '<span class="badge b-ok">הועלה</span>') : x.due ? '<span class="badge b-warn">ממתין להעלאה</span>' : `<span class="note">צפוי בסביבות ${x.p.due.getDate()}/${x.p.due.getMonth() + 1}</span>`;
   return `<div class="card"><h2>לוח מסמכים – מה להעלות ומתי</h2><p class="note" style="margin-top:0">כל שורה היא מסמך שחוזר מדי חודש, רבעון או שנה. לחצו "העלאה", בחרו את הקובץ מהמחשב, והוא ייקרא וימתין לאישורכם לפני שייכנס לחישוב.</p>
-  ${['monthly', 'quarterly', 'annual'].map(f => { const xs = items.filter(x => x.e.freq === f); return xs.length ? `<h3>${FREQ_HE[f]}</h3><div class="scroll"><table><tr><th>מסמך</th><th>תקופה</th><th>מצב</th><th></th></tr>${xs.map(x => `<tr><td>${esc(x.e.title)}</td><td>${esc(x.p.label)}</td><td>${st(x)}</td><td>${upBtn(x.e, x.p, x.done ? 'העלה שוב' : 'העלאה')}${x.done ? '' : noBtn(x.e, x.p)}</td></tr>`).join('')}</table></div>` : ''; }).join('')}
+  ${['monthly', 'bimonthly', 'quarterly', 'annual'].map(f => { const xs = items.filter(x => x.e.freq === f); return xs.length ? `<h3>${FREQ_HE[f]}</h3><div class="scroll"><table><tr><th>מסמך</th><th>תקופה</th><th>מצב</th><th></th></tr>${xs.map(x => `<tr><td>${esc(x.e.title)}</td><td>${esc(x.p.label)}</td><td>${st(x)}</td><td>${upBtn(x.e, x.p, x.done ? 'העלה שוב' : 'העלאה')}${x.done ? '' : noBtn(x.e, x.p)}</td></tr>`).join('')}</table></div>` : ''; }).join('')}
   <details style="margin-top:10px"><summary class="note" style="cursor:pointer">ניהול הרשימה (הוספת כרטיס, שינוי שם ותדירות)</summary>
-  <div class="scroll"><table><tr><th>שם המסמך</th><th>סוג</th><th>תדירות</th><th>יום צפוי</th><th>פעיל</th><th></th></tr>${ex.map((e, i) => `<tr><td><input data-path="expected.${i}.title" data-type="text" value="${esc(e.title)}"></td><td>${sel(`expected.${i}.type`, DT.map(x => [x[0], x[1]]).concat([['other', 'אחר / סיכום (ראיה)']]).filter((x, k, a) => a.findIndex(y => y[0] === x[0]) === k))}</td><td>${sel(`expected.${i}.freq`, [['monthly', 'חודשי'], ['quarterly', 'רבעוני'], ['annual', 'שנתי']])}</td><td><input class="w" inputmode="numeric" data-path="expected.${i}.dueDay" value="${e.dueDay || ''}"></td><td><input type="checkbox" data-path="expected.${i}.on" data-type="bool" ${e.on !== false ? 'checked' : ''}></td><td><button class="btn sm sec" data-act="delExpected" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>
+  <div class="scroll"><table><tr><th>שם המסמך</th><th>סוג</th><th>תדירות</th><th>יום צפוי</th><th>פעיל</th><th></th></tr>${ex.map((e, i) => `<tr><td><input data-path="expected.${i}.title" data-type="text" value="${esc(e.title)}"></td><td>${sel(`expected.${i}.type`, DT.map(x => [x[0], x[1]]).concat([['other', 'אחר / סיכום (ראיה)']]).filter((x, k, a) => a.findIndex(y => y[0] === x[0]) === k))}</td><td>${sel(`expected.${i}.freq`, [['monthly', 'חודשי'], ['bimonthly', 'דו-חודשי'], ['quarterly', 'רבעוני'], ['annual', 'שנתי']])}</td><td><input class="w" inputmode="numeric" data-path="expected.${i}.dueDay" value="${e.dueDay || ''}"></td><td><input type="checkbox" data-path="expected.${i}.on" data-type="bool" ${e.on !== false ? 'checked' : ''}></td><td><button class="btn sm sec" data-act="delExpected" data-i="${i}">✕</button></td></tr>`).join('')}</table></div>
   <p class="note">"יום צפוי": חודשי – היום בחודש שבו המסמך בדרך כלל מגיע; רבעוני ושנתי – כמה ימים אחרי סוף התקופה. כדי להוסיף כרטיס אשראי, הוסיפו שורה וקראו לה למשל "פירוט Mastercard 1234".</p>
   <button class="btn sec sm" data-act="addExpected">+ הוסף מסמך צפוי</button></details></div>`;
 }
