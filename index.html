@@ -1826,7 +1826,7 @@ function foldify(root) {
     const h = c.querySelector('h2'); if (!h) return;
     const key = tab + '|' + h.textContent.trim();
     const d = document.createElement('details'); d.className = c.className + ' fold'; d.setAttribute('data-fk', key);
-    if (key in openF ? openF[key] : (!mobile || (tab !== 'home' && idx === 0))) d.open = true; idx++;
+    if (openF[key]) d.open = true; idx++;
     const sm = document.createElement('summary'); sm.innerHTML = '<span>' + h.innerHTML + '</span><i class="chev"></i>';
     h.remove(); d.appendChild(sm); while (c.firstChild) d.appendChild(c.firstChild); c.replaceWith(d);
   });
